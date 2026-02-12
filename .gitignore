@@ -24,8 +24,9 @@ data/
 *.swo
 
 # Config (sensitive)
-config/upstox_config.py
+# config/upstox_config.py
 
 # OS
 .DS_Store
 Thumbs.db
+upstox_config.py

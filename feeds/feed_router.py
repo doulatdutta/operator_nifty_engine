@@ -15,17 +15,6 @@ def route_tick(tick_data):
 
     Args:
         tick_data: Parsed tick data from WebSocket
-
-    Tick data structure (example):
-    {
-        'instrument_key': 'NSE_EQ|RELIANCE',
-        'ltp': 2450.50,
-        'volume': 1234567,
-        'oi': 0,  # Only for derivatives
-        'bid': 2450.00,
-        'ask': 2451.00,
-        'timestamp': '2026-02-08 10:30:15'
-    }
     """
     try:
         # Normalize tick data
@@ -55,9 +44,15 @@ def route_tick(tick_data):
 def _route_index_tick(tick):
     """Route NIFTY spot tick"""
     from orderflow.stock_flow import update_index_flow
+    from orderflow.futures_flow import update_spot_price
+    from core.candle_builder import update_candle
 
     update_index_flow(tick)
+    update_candle(tick, timeframe='1min')
     update_state('nifty', tick)
+    
+    # Update spot price for futures premium calculation
+    update_spot_price(tick.get('ltp', 0))
 
 
 def _route_option_tick(tick):
@@ -73,7 +68,6 @@ def _route_futures_tick(tick):
     from orderflow.futures_flow import update_futures_flow
 
     update_futures_flow(tick)
-    update_state('futures', tick)
 
 
 def _route_stock_tick(tick):
@@ -81,4 +75,3 @@ def _route_stock_tick(tick):
     from orderflow.stock_flow import update_stock_flow
 
     update_stock_flow(tick)
-    update_state('stocks', tick)

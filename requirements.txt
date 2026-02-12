@@ -1,21 +1,21 @@
 # Upstox API
-upstox-python-sdk>=2.0.0
-websocket-client>=1.5.0
+upstox-python-sdk
+websocket-client
 
 # Data processing
-pandas>=2.0.0
-numpy>=1.24.0
+pandas
+numpy
 
 # Web framework (optional, for dashboard)
-streamlit>=1.30.0
-flask>=3.0.0
+streamlit
+flask
 
 # Utilities
-requests>=2.31.0
-python-dateutil>=2.8.0
+requests
+python-dateutil
 
 # Logging and monitoring
-colorlog>=6.7.0
+colorlog
 
 # Storage
-sqlalchemy>=2.0.0
+sqlalchemy

@@ -70,9 +70,11 @@ operator_nifty_engine/
 │   └── entry_gate.py        # Final entry decision
 │
 ├── dashboard/            # User interface
-│   ├── home_state.py         # Dashboard state
-│   ├── snapshot_builder.py   # Market snapshot
-│   └── verdict_engine.py     # Final verdict
+│   ├── app.py            # Dashboard application
+│   ├── home_state.py     # Dashboard state
+│   ├── snapshot_builder.py # Market snapshot
+│   ├── verdict_engine.py # Final verdict
+│   └── templates/        # HTML templates
 │
 ├── execution/            # Trade execution
 │   ├── paper_engine.py       # Simulated trading
@@ -278,9 +280,9 @@ Adjust these based on your backtesting results.
 
 ### Phase 1: Core Engine (Current)
 - [x] Project structure
-- [ ] Upstox WebSocket integration
-- [ ] Tick processor and candle builder
-- [ ] Global state manager
+- [x] Upstox WebSocket integration
+- [x] Tick processor and candle builder
+- [x] Global state manager
 
 ### Phase 2: Order Flow Analysis
 - [ ] Stock flow module
@@ -290,7 +292,7 @@ Adjust these based on your backtesting results.
 ### Phase 3: Intelligence Layer
 - [ ] Operator intent scoring
 - [ ] Confirmation logic
-- [ ] Dashboard verdict engine
+- [x] Dashboard verdict engine
 
 ### Phase 4: Execution & Testing
 - [ ] Paper trading engine

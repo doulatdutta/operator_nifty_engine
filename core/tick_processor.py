@@ -10,24 +10,29 @@ logger = logging.getLogger(__name__)
 
 def process_tick(raw_tick):
     """
-    Normalize raw tick data from Upstox
+    Normalize raw tick data from Upstox SDK
 
     Args:
-        raw_tick: Raw tick data from WebSocket
+        raw_tick: Tick data dict (already decoded by SDK or _extract_tick)
+            Expected keys: instrument_key, ltp, volume, oi, bid, ask, etc.
 
     Returns:
         dict: Normalized tick data
     """
     try:
-        # Extract fields based on Upstox tick structure
+        # Extract fields — tick is already a flat dict from _extract_tick
         normalized = {
             'instrument_key': raw_tick.get('instrument_key', ''),
-            'ltp': raw_tick.get('ltp', 0.0),
-            'volume': raw_tick.get('volume', 0),
-            'oi': raw_tick.get('oi', 0),
-            'bid': raw_tick.get('bid', 0.0),
-            'ask': raw_tick.get('ask', 0.0),
-            'timestamp': _parse_timestamp(raw_tick.get('timestamp'))
+            'ltp': float(raw_tick.get('ltp', 0.0)),
+            'volume': int(raw_tick.get('volume', 0)),
+            'oi': float(raw_tick.get('oi', 0)),
+            'bid': float(raw_tick.get('bid', 0.0)),
+            'ask': float(raw_tick.get('ask', 0.0)),
+            'open': float(raw_tick.get('open', 0.0)),
+            'high': float(raw_tick.get('high', 0.0)),
+            'low': float(raw_tick.get('low', 0.0)),
+            'close': float(raw_tick.get('close', 0.0)),
+            'timestamp': datetime.now()
         }
 
         # Validation
@@ -54,7 +59,9 @@ def _parse_timestamp(ts):
 def _validate_tick(tick):
     """Validate tick data"""
     if not tick['instrument_key']:
+        logger.warning(f"Discarding tick missing instrument_key: {tick}")
         return False
     if tick['ltp'] <= 0:
+        logger.debug(f"Discarding tick with invalid LTP for {tick['instrument_key']}: ltp={tick['ltp']}")
         return False
     return True

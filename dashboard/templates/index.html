@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg: #0a0e17;
+            --card: #111827;
+            --card-border: #1f2937;
+            --text: #e5e7eb;
+            --text-muted: #6b7280;
+            --accent: #3b82f6;
+            --green: #10b981;
+            --red: #ef4444;
+            --yellow: #f59e0b;
+            --purple: #8b5cf6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ─── Header / NIFTY Banner ─── */
+        .nifty-header {
+            background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
+            border-bottom: 1px solid var(--card-border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .nifty-header .title-block {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .nifty-header h1 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .nifty-price {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .nifty-change {
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .nifty-meta {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .meta-item {
+            text-align: center;
+        }
+
+        .meta-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .meta-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .status-pill {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-running {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        /* ─── Dashboard Grid ─── */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            padding: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: #374151;
+        }
+
+        .card h2 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .card h2 .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .span-2 {
+            grid-column: span 2;
+        }
+
+        .span-3 {
+            grid-column: span 3;
+        }
+
+        /* ─── Operator Bias Card ─── */
+        .bias-direction {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .bias-bullish {
+            color: var(--green);
+        }
+
+        .bias-bearish {
+            color: var(--red);
+        }
+
+        .bias-neutral {
+            color: var(--yellow);
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 6px;
+            background: #1f2937;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease, background 0.5s ease;
+        }
+
+        .reasoning-list {
+            list-style: none;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .reasoning-list li {
+            padding: 3px 0;
+            border-bottom: 1px solid #1f2937;
+        }
+
+        .reasoning-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* ─── Trade Signal Card ─── */
+        .trade-action {
+            font-size: 1.6rem;
+            font-weight: 800;
+            text-align: center;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .trade-buy-ce {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.05));
+            color: var(--green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .trade-buy-pe {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(239, 68, 68, 0.05));
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .trade-no-trade {
+            background: rgba(107, 114, 128, 0.1);
+            color: var(--text-muted);
+            border: 1px solid #374151;
+        }
+
+        .trade-detail {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ─── Stocks Table ─── */
+        .stocks-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        .stocks-table th {
+            text-align: left;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .stocks-table td {
+            padding: 8px;
+            border-bottom: 1px solid #1a1f2e;
+        }
+
+        .stocks-table tr:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .stock-name {
+            font-weight: 600;
+        }
+
+        .flow-bar {
+            width: 60px;
+            height: 4px;
+            background: #1f2937;
+            border-radius: 2px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .flow-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+
+        /* ─── Options Panel ─── */
+        .options-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .opt-stat {
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .opt-stat.calls {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .opt-stat.puts {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .opt-stat .label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .opt-stat .value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .opt-stat .sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .pcr-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .pcr-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .pcr-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        /* ─── Futures Panel ─── */
+        .futures-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .fut-item {
+            padding: 10px;
+            background: rgba(139, 92, 246, 0.06);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .fut-item .label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .fut-item .value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        /* ─── System Checks ─── */
+        .checks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .check-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .check-label {
+            font-size: 0.8rem;
+        }
+
+        .check-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .check-yes {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--green);
+        }
+
+        .check-no {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--red);
+        }
+
+        /* ─── Chart Container ─── */
+        #tv-chart-container {
+            width: 100%;
+            height: 300px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .pos {
+            color: var(--green);
+        }
+
+        .neg {
+            color: var(--red);
+        }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 1024px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .span-2 {
+                grid-column: span 2;
+            }
+
+            .span-3 {
+                grid-column: span 2;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .span-2,
+            .span-3 {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ═══ NIFTY Header Banner ═══ -->
+    <div class="nifty-header">
+        <div class="title-block">
+            <h1>{{ app_name }}</h1>
+            <span id="nifty-price" class="nifty-price">--</span>
+            <span id="nifty-change" class="nifty-change">--</span>
+        </div>
+        <div class="nifty-meta">
+            <div class="meta-item">
+                <div class="meta-label">Open</div>
+                <div class="meta-value" id="nifty-open">--</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">High</div>
+                <div class="meta-value pos" id="nifty-high">--</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Low</div>
+                <div class="meta-value neg" id="nifty-low">--</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Futures</div>
+                <div class="meta-value" id="futures-ltp">--</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Premium</div>
+                <div class="meta-value" id="futures-premium">--</div>
+            </div>
+            <div id="system-status" class="status-pill status-running">CONNECTING</div>
+        </div>
+    </div>
+
+    <!-- ═══ Dashboard Grid ═══ -->
+    <div class="dashboard">
+
+        <!-- Row 1: Chart -->
+        <div class="card span-3">
+            <h2><span class="dot" style="background:var(--accent)"></span>NIFTY 50 — 1 Min</h2>
+            <div id="tv-chart-container"></div>
+        </div>
+
+        <!-- Row 2: Operator Bias | Trade Signal | System Checks -->
+        <div class="card">
+            <h2><span class="dot" style="background:var(--yellow)"></span>Operator Bias</h2>
+            <div id="bias-direction" class="bias-direction bias-neutral">NEUTRAL</div>
+            <div class="confidence-bar">
+                <div id="confidence-fill" class="confidence-fill" style="width:0%; background:var(--yellow)"></div>
+            </div>
+            <div id="bias-confidence" style="font-size:0.75rem; color:var(--text-muted); margin-bottom:10px;">
+                Confidence: 0%</div>
+            <ul id="bias-reasoning" class="reasoning-list">
+                <li>Waiting for data...</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2><span class="dot" style="background:var(--green)"></span>Trade Signal</h2>
+            <div id="trade-action" class="trade-action trade-no-trade">NO TRADE</div>
+            <div id="trade-strike" class="trade-detail">Strike: —</div>
+            <div id="trade-reason" class="trade-detail" style="margin-top:8px; font-style:italic;">Waiting for setup...
+            </div>
+            <div id="trade-exit" class="trade-detail" style="margin-top:4px;">Exit: —</div>
+        </div>
+
+        <div class="card">
+            <h2><span class="dot" style="background:var(--purple)"></span>System Checks</h2>
+            <div class="checks-list">
+                <div class="check-row">
+                    <span class="check-label">Structure</span>
+                    <span id="check-structure" class="check-badge check-no">NO</span>
+                </div>
+                <div class="check-row">
+                    <span class="check-label">Volume</span>
+                    <span id="check-volume" class="check-badge check-no">NO</span>
+                </div>
+                <div class="check-row">
+                    <span class="check-label">Ready</span>
+                    <span id="check-ready" class="check-badge check-no">NO</span>
+                </div>
+            </div>
+            <!-- Futures Info -->
+            <h2 style="margin-top:16px;"><span class="dot" style="background:var(--purple)"></span>Futures OI</h2>
+            <div class="futures-grid">
+                <div class="fut-item">
+                    <div class="label">OI</div>
+                    <div class="value" id="fut-oi">--</div>
+                </div>
+                <div class="fut-item">
+                    <div class="label">OI Change</div>
+                    <div class="value" id="fut-oi-change">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3: Top 5 Stocks | Options Panel -->
+        <div class="card span-2">
+            <h2><span class="dot" style="background:var(--accent)"></span>Top 5 Heavyweight Stocks</h2>
+            <table class="stocks-table">
+                <thead>
+                    <tr>
+                        <th>Stock</th>
+                        <th>LTP</th>
+                        <th>Change</th>
+                        <th>%Change</th>
+                        <th>Volume</th>
+                        <th>Flow</th>
+                    </tr>
+                </thead>
+                <tbody id="stocks-body">
+                    <tr>
+                        <td colspan="6" style="text-align:center; color:var(--text-muted);">Waiting for data...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2><span class="dot" style="background:var(--red)"></span>Options Flow</h2>
+            <div class="options-stats">
+                <div class="opt-stat calls">
+                    <div class="label">Call Volume</div>
+                    <div class="value neg" id="call-volume">0</div>
+                    <div class="sub" id="call-oi">OI: 0</div>
+                </div>
+                <div class="opt-stat puts">
+                    <div class="label">Put Volume</div>
+                    <div class="value pos" id="put-volume">0</div>
+                    <div class="sub" id="put-oi">OI: 0</div>
+                </div>
+            </div>
+            <div class="pcr-bar">
+                <div>
+                    <div class="pcr-label">PCR (OI)</div>
+                    <div id="pcr-value" class="pcr-value">1.00</div>
+                </div>
+                <div style="flex:1;">
+                    <div style="height:300px;">
+                        <canvas id="optionsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* ═══════════════════════════════════════
+           DATA UPDATE LOOP (1 second)
+           ═══════════════════════════════════════ */
+
+        function fmt(n) {
+            if (n === undefined || n === null) return '--';
+            return Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+
+        function fmtVol(n) {
+            if (!n) return '0';
+            if (n >= 10000000) return (n / 10000000).toFixed(1) + ' Cr';
+            if (n >= 100000) return (n / 100000).toFixed(1) + ' L';
+            if (n >= 1000) return (n / 1000).toFixed(1) + ' K';
+            return n.toString();
+        }
+
+        async function updateDashboard() {
+            try {
+                const r = await fetch('/api/state?t=' + Date.now());
+                const d = await r.json();
+
+                // ── NIFTY Header ──
+                const niftyEl = document.getElementById('nifty-price');
+                const changeEl = document.getElementById('nifty-change');
+                if (d.nifty.ltp > 0) {
+                    niftyEl.textContent = fmt(d.nifty.ltp);
+                    const chg = d.nifty.change || 0;
+                    const pct = d.nifty.pct_change || 0;
+                    changeEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+                    changeEl.style.background = chg >= 0 ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
+                    changeEl.style.color = chg >= 0 ? 'var(--green)' : 'var(--red)';
+                    niftyEl.style.color = chg >= 0 ? 'var(--green)' : 'var(--red)';
+                }
+
+                document.getElementById('nifty-open').textContent = fmt(d.nifty.open);
+                document.getElementById('nifty-high').textContent = fmt(d.nifty.high);
+                document.getElementById('nifty-low').textContent = fmt(d.nifty.low);
+
+                // Futures
+                document.getElementById('futures-ltp').textContent = fmt(d.futures.ltp);
+                const prem = d.futures.premium || 0;
+                const premEl = document.getElementById('futures-premium');
+                premEl.textContent = (prem >= 0 ? '+' : '') + prem.toFixed(1);
+                premEl.className = 'meta-value ' + (prem >= 0 ? 'pos' : 'neg');
+
+                // System Status
+                const statusEl = document.getElementById('system-status');
+                const st = d.system.status || 'UNKNOWN';
+                statusEl.textContent = st;
+                statusEl.className = 'status-pill ' + (['RUNNING', 'CONNECTED'].includes(st) ? 'status-running' : 'status-error');
+
+                // ── Operator Bias ──
+                const biasDir = d.operator_bias.direction;
+                const biasEl = document.getElementById('bias-direction');
+                biasEl.textContent = biasDir;
+                biasEl.className = 'bias-direction bias-' + biasDir.toLowerCase();
+
+                const conf = d.operator_bias.confidence || 0;
+                const confFill = document.getElementById('confidence-fill');
+                confFill.style.width = conf + '%';
+                confFill.style.background = biasDir === 'BULLISH' ? 'var(--green)' :
+                    biasDir === 'BEARISH' ? 'var(--red)' : 'var(--yellow)';
+                document.getElementById('bias-confidence').textContent = `Confidence: ${conf.toFixed(0)}%`;
+
+                const reasoningEl = document.getElementById('bias-reasoning');
+                if (d.operator_bias.reasoning && d.operator_bias.reasoning.length) {
+                    reasoningEl.innerHTML = d.operator_bias.reasoning.map(r => `<li>${r}</li>`).join('');
+                }
+
+                // ── Trade Signal ──
+                const action = d.trade_signal.action || 'NO TRADE';
+                const actionEl = document.getElementById('trade-action');
+                actionEl.textContent = action;
+                actionEl.className = 'trade-action ' + (
+                    action === 'BUY CE' ? 'trade-buy-ce' :
+                        action === 'BUY PE' ? 'trade-buy-pe' : 'trade-no-trade'
+                );
+                document.getElementById('trade-strike').textContent = 'Strike: ' + (d.trade_signal.strike || '—');
+                document.getElementById('trade-reason').textContent = d.trade_signal.reason || '';
+                document.getElementById('trade-exit').textContent = 'Exit: ' + (d.trade_signal.exit_logic || '—');
+
+                // ── System Checks ──
+                if (d.confirmation) {
+                    setCheck('check-structure', d.confirmation.structure);
+                    setCheck('check-volume', d.confirmation.volume);
+                    setCheck('check-ready', d.confirmation.ready);
+                }
+
+                // Futures OI
+                document.getElementById('fut-oi').textContent = fmtVol(d.futures.oi);
+                const oiChg = d.futures.oi_change || 0;
+                const oiEl = document.getElementById('fut-oi-change');
+                oiEl.textContent = (oiChg >= 0 ? '+' : '') + fmtVol(oiChg);
+                oiEl.className = 'value ' + (oiChg >= 0 ? 'pos' : 'neg');
+
+                // ── Top 5 Stocks ──
+                updateStocksTable(d.heavy_stocks || {});
+
+                // ── Options ──
+                updateOptions(d.options || {});
+
+            } catch (e) {
+                console.error('Update error:', e);
+            }
+        }
+
+        function setCheck(id, val) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = val ? 'YES' : 'NO';
+            el.className = 'check-badge ' + (val ? 'check-yes' : 'check-no');
+        }
+
+        function updateStocksTable(stocks) {
+            const tbody = document.getElementById('stocks-body');
+            const entries = Object.entries(stocks);
+            if (!entries.length) return;
+
+            // Sort by absolute pct_change descending
+            entries.sort((a, b) => Math.abs(b[1].pct_change || 0) - Math.abs(a[1].pct_change || 0));
+
+            let html = '';
+            for (const [key, s] of entries.slice(0, 5)) {
+                const name = s.name || key.split('|')[1] || key;
+                const chgClass = (s.pct_change || 0) >= 0 ? 'pos' : 'neg';
+                const flowScore = s.flow_score || 0;
+                const flowWidth = Math.min(Math.abs(flowScore), 100);
+                const flowColor = flowScore >= 0 ? 'var(--green)' : 'var(--red)';
+
+                html += `<tr>
+                    <td class="stock-name">${name}</td>
+                    <td>${fmt(s.ltp)}</td>
+                    <td class="${chgClass}">${(s.change || 0) >= 0 ? '+' : ''}${(s.change || 0).toFixed(2)}</td>
+                    <td class="${chgClass}">${(s.pct_change || 0) >= 0 ? '+' : ''}${(s.pct_change || 0).toFixed(2)}%</td>
+                    <td>${fmtVol(s.volume)}</td>
+                    <td>
+                        <span style="font-size:0.7rem;margin-right:4px;color:${flowColor}">${flowScore > 0 ? '+' : ''}${flowScore}</span>
+                        <div class="flow-bar"><div class="flow-bar-fill" style="width:${flowWidth}%;background:${flowColor}"></div></div>
+                    </td>
+                </tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+
+        function updateOptions(opts) {
+            const callVol = opts.total_call_volume || 0;
+            const putVol = opts.total_put_volume || 0;
+            const callOi = opts.total_call_oi || 0;
+            const putOi = opts.total_put_oi || 0;
+            const pcr = opts.pcr || 1.0;
+
+            document.getElementById('call-volume').textContent = fmtVol(callVol);
+            document.getElementById('put-volume').textContent = fmtVol(putVol);
+            document.getElementById('call-oi').textContent = 'OI: ' + fmtVol(callOi);
+            document.getElementById('put-oi').textContent = 'OI: ' + fmtVol(putOi);
+            document.getElementById('pcr-value').textContent = pcr.toFixed(2);
+
+            const pcrEl = document.getElementById('pcr-value');
+            pcrEl.style.color = pcr > 1.2 ? 'var(--green)' : pcr < 0.8 ? 'var(--red)' : 'var(--yellow)';
+
+            // Update chart
+            if (optionsChartInstance) {
+                optionsChartInstance.data.datasets[0].data = [callVol, callOi];
+                optionsChartInstance.data.datasets[1].data = [putVol, putOi];
+                optionsChartInstance.update('none');
+            }
+        }
+
+        // Start update loop
+        setInterval(updateDashboard, 1000);
+        updateDashboard();
+
+
+        /* ═══════════════════════════════════════
+           CHART INITIALIZATION
+           ═══════════════════════════════════════ */
+
+        // TradingView Lightweight Charts
+        let candleSeries;
+        try {
+            if (typeof LightweightCharts !== 'undefined') {
+                const container = document.getElementById('tv-chart-container');
+                const chart = LightweightCharts.createChart(container, {
+                    layout: { background: { type: 'solid', color: '#111827' }, textColor: '#9ca3af' },
+                    grid: { vertLines: { color: '#1f2937' }, horzLines: { color: '#1f2937' } },
+                    timeScale: { timeVisible: true, secondsVisible: false },
+                    crosshair: { mode: 0 },
+                });
+
+                candleSeries = chart.addCandlestickSeries({
+                    upColor: '#10b981', downColor: '#ef4444',
+                    borderVisible: false,
+                    wickUpColor: '#10b981', wickDownColor: '#ef4444',
+                });
+
+                async function updateChart() {
+                    try {
+                        const r = await fetch('/api/nifty-history?t=' + Date.now());
+                        const candles = await r.json();
+                        if (!candles || !candles.length) return;
+
+                        const tvData = candles.map(c => ({
+                            time: new Date(c.timestamp).getTime() / 1000 + 19800,
+                            open: c.open, high: c.high, low: c.low, close: c.close
+                        }));
+                        candleSeries.setData(tvData);
+                    } catch (e) { console.error('Chart error:', e); }
+                }
+
+                setInterval(updateChart, 3000);
+                updateChart();
+
+                new ResizeObserver(entries => {
+                    if (!entries.length) return;
+                    const r = entries[0].contentRect;
+                    chart.applyOptions({ width: r.width, height: r.height });
+                }).observe(container);
+            }
+        } catch (e) { console.error('TV init error:', e); }
+
+        // Options Chart (Chart.js)
+        let optionsChartInstance;
+        try {
+            if (typeof Chart !== 'undefined') {
+                const ctx = document.getElementById('optionsChart').getContext('2d');
+                optionsChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Volume', 'Open Interest'],
+                        datasets: [
+                            {
+                                label: 'Calls',
+                                data: [0, 0],
+                                backgroundColor: 'rgba(239, 68, 68, 0.6)',
+                                borderColor: 'rgba(239, 68, 68, 0.8)',
+                                borderWidth: 1,
+                                borderRadius: 4,
+                            },
+                            {
+                                label: 'Puts',
+                                data: [0, 0],
+                                backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                                borderColor: 'rgba(16, 185, 129, 0.8)',
+                                borderWidth: 1,
+                                borderRadius: 4,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#6b7280', font: { size: 10 } } },
+                            y: { grid: { color: '#1f2937' }, ticks: { color: '#6b7280', font: { size: 10 }, callback: v => fmtVol(v) } }
+                        },
+                        plugins: {
+                            legend: { position: 'top', labels: { color: '#9ca3af', font: { size: 10 }, boxWidth: 12, padding: 8 } }
+                        }
+                    }
+                });
+            }
+        } catch (e) { console.error('Chart.js init error:', e); }
+    </script>
+</body>
+
+</html>

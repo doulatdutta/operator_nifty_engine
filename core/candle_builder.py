@@ -32,15 +32,80 @@ def update_candle(tick, timeframe='1min'):
         # Get or create candle
         candle = _get_or_create_candle(instrument_key, candle_time, timeframe)
 
+
         # Update OHLCV
         candle['high'] = max(candle['high'], ltp)
         candle['low'] = min(candle['low'], ltp)
         candle['close'] = ltp
-        candle['volume'] = volume
+        candle['volume'] += volume # Cumulative volume for the candle
         candle['timestamp'] = timestamp
+        
+        # Calculate Indicators
+        _calculate_indicators(instrument_key, timeframe)
 
     except Exception as e:
         logger.error(f"Candle update error: {e}")
+
+
+def _calculate_indicators(instrument_key, timeframe):
+    """Calculate VWAP and Bollinger Bands for the series"""
+    candles = _candles[instrument_key][timeframe]
+    if not candles:
+        return
+
+    # 1. Calculate VWAP (Intraday VWAP - reset daily? slightly complex for infinite stream, 
+    # using simple rolling or cumulative for session)
+    # For simplicity in this lightweight engine, we will calculate VWAP based on available candles history
+    
+    cumulative_tp_vol = 0
+    cumulative_vol = 0
+    
+    # We need to iterate to calculate accurate VWAP from start of "session" (start of list here)
+    for c in candles:
+        typical_price = (c['high'] + c['low'] + c['close']) / 3
+        vol = c['volume']
+        
+        cumulative_tp_vol += (typical_price * vol)
+        cumulative_vol += vol
+        
+        if cumulative_vol > 0:
+            c['vwap'] = cumulative_tp_vol / cumulative_vol
+        else:
+            c['vwap'] = c['close']
+
+    # 2. Calculate Bollinger Bands (20, 2)
+    # We only need to update the last candle if we are strictly appending, 
+    # but recalculating last few is safer
+    
+    period = 20
+    multiplier = 2
+    
+    # Convert to simple list of closes for easy calculation
+    closes = [c['close'] for c in candles]
+    
+    if len(closes) >= period:
+        # Calculate for the last candle (current one)
+        # In a real efficient system, we'd optimize this. 
+        # Here we re-calc for the last one
+        
+        subset = closes[-period:]
+        sma = sum(subset) / period
+        
+        # Std Dev
+        variance = sum([((x - sma) ** 2) for x in subset]) / period
+        import math
+        std_dev = math.sqrt(variance)
+        
+        current_candle = candles[-1]
+        current_candle['bb_middle'] = sma
+        current_candle['bb_upper'] = sma + (multiplier * std_dev)
+        current_candle['bb_lower'] = sma - (multiplier * std_dev)
+    else:
+        # Not enough data
+        current_candle = candles[-1]
+        current_candle['bb_middle'] = None
+        current_candle['bb_upper'] = None
+        current_candle['bb_lower'] = None
 
 
 def _get_candle_bucket(timestamp, timeframe):
