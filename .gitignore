@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# Logs
+logs/
+*.log
+
+# Data
+data/
+*.csv
+*.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Config (sensitive)
+config/upstox_config.py
+
+# OS
+.DS_Store
+Thumbs.db
