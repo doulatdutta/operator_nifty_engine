@@ -127,12 +127,51 @@ Edit `config/symbols.py` to customize stocks and options to track.
 ### 3. Run the System
 
 ```bash
-# Start the main engine
-python main.py
+# Activate virtual environment (Windows)
+.\venv\Scripts\Activate.ps1
 
-# Access dashboard (if web interface enabled)
-# http://localhost:8080
+# Start the main engine
+.\venv\Scripts\python.exe main.py
+
+# Access dashboard at:
+# http://localhost:5000
 ```
+
+### 4. Troubleshooting: Force Stop Python Processes
+
+If the application doesn't stop properly with `Ctrl+C`, use these commands:
+
+**Method 1: Kill All Python Processes**
+```powershell
+taskkill /F /IM python.exe
+```
+- `/F` = Force kill
+- `/IM` = Image name (process name)
+- Kills **ALL** python.exe processes at once
+
+**Method 2: Kill Specific Process by PID**
+```powershell
+taskkill /F /PID <process_id>
+```
+Use this when you know the specific Process ID
+
+**Method 3: PowerShell - Kill All Python**
+```powershell
+Get-Process python | Stop-Process -Force
+```
+
+**Method 4: Force Kill All Python (Recommended)**
+```powershell
+Get-Process | Where-Object {$_.ProcessName -eq "python"} | ForEach-Object { Stop-Process -Id $_.Id -Force }
+```
+
+After killing processes, restart the application:
+```powershell
+.\venv\Scripts\python.exe main.py
+```
+
+The dashboard will be accessible at **http://localhost:5000**
+
 
 ---
 

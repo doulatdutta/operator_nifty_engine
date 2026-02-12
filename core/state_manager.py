@@ -134,6 +134,13 @@ def update_state(category, data):
                 GLOBAL_STATE['options']['total_put_oi'] = data.get('put_oi', 0)
                 GLOBAL_STATE['options']['pcr'] = data.get('pcr_oi', 1.0)
 
+            elif category == 'options_meta':
+                # Store option chain metadata (strike map, ATM, expiry)
+                GLOBAL_STATE['options']['atm_strike'] = data.get('atm_strike', 0)
+                GLOBAL_STATE['options']['strikes'] = data.get('strikes', [])
+                GLOBAL_STATE['options']['expiry'] = data.get('expiry', '')
+                GLOBAL_STATE['options']['strike_map'] = data.get('strike_map', {})
+
             elif category == 'futures':
                 GLOBAL_STATE['futures'].update({
                     'ltp': data.get('ltp', 0),
